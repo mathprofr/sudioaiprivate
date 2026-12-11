@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1012">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Studio IA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Studio IA</title>
+<style>
+:root{--bg:#0f1012;--panel:#17181b;--raise:#1f2124;--line:#2a2c31;--ink:#eceef1;--dim:#9096a0;--accent:#c8f25c;--accent-ink:#151a06;--danger:#ff8a7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;color:var(--ink);
+  font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;
+  background:radial-gradient(900px 420px at 80% -10%,rgba(200,242,92,.08),transparent 60%),var(--bg)}
+main{display:contents}
+.card{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 24px;
+  display:flex;flex-direction:column;gap:16px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+h1{margin:0;display:flex;align-items:center;gap:10px;font-weight:650;font-size:18px}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px}
+p{margin:0;color:var(--dim);font-size:14px}
+input{width:100%;font:inherit;color:inherit;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+button{font:700 16px/1 inherit;border:0;border-radius:999px;padding:15px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button:disabled{opacity:.5}
+.error{color:var(--danger);min-height:1.4em}
+.install{width:min(380px,100%);margin-top:14px;text-align:center}
+.install button{background:transparent;color:var(--accent);border:1px solid var(--line);padding:11px 18px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- Page d'accueil de Studio IA (GitHub Pages). Aucun secret ici : le mot de passe est verifie par le
+     relais, et l'interface du studio vient du PC, a travers le relais.
+     (c) 2026 Studio IA. Tous droits reserves : copie, modification et reutilisation interdites
+     sans autorisation ecrite (voir le fichier LICENSE). -->
+<main>
+<form class="card" id="login" hidden>
+  <h1><span class="logo" aria-hidden="true">IA</span>Studio IA</h1>
+  <p>Entre le mot de passe du site.</p>
+  <label hidden for="pw">Mot de passe</label>
+  <input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password" required>
+  <button id="go">Se connecter</button>
+  <p class="error" id="err" role="alert"></p>
+</form>
+<div class="card" id="wait">
+  <h1><span class="logo" aria-hidden="true">IA</span>Studio IA</h1>
+  <p id="msg" role="status">Connexion au studio…</p>
+</div>
+<div class="install" id="install" hidden>
+  <button type="button" id="install-go" hidden>Installer sur l'écran d'accueil</button>
+  <p id="install-ios" hidden>Sur iPhone : touche <strong>Partager</strong>, puis <strong>Sur l'écran d'accueil</strong>.</p>
+</div>
+</main>
+<script>
+"use strict";
+const RELAIS = "https://studio-ia.212-227-203-25.sslip.io";
+const $ = id => document.getElementById(id);
+let jeton = localStorage.getItem("studio-ia-jeton") || "";
+
+const ICI = new URL("./", location.href).href;   // dossier de cette page (la page du studio change l'adresse de base)
+const installee = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let invite = null;
+
+function show(id, text) {
+  $("login").hidden = id !== "login";
+  $("wait").hidden = id !== "wait";
+  if (text) $("msg").textContent = text;
+  if (id === "login") $("pw").focus();
+  majInstall(id);
+}
+
+// Installation sur l'ecran d'accueil : bouton sur Android (Chrome), mode d'emploi sur iPhone.
+function majInstall(id) {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("install-go").hidden = !invite;
+  $("install-ios").hidden = !ios;
+  $("install").hidden = installee || id !== "login" || (!invite && !ios);
+}
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); invite = e; majInstall("login"); });
+$("install-go").addEventListener("click", async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; majInstall("login"); });
+addEventListener("appinstalled", () => { invite = null; $("install").hidden = true; });
+
+// Le service worker ajoute le jeton aux requetes que l'interface du PC fera vers le relais.
+async function garderJeton(t) {
+  jeton = t || "";
+  if (jeton) localStorage.setItem("studio-ia-jeton", jeton); else localStorage.removeItem("studio-ia-jeton");
+  if ("caches" in window) {
+    const c = await caches.open("studio-ia");
+    if (jeton) await c.put("jeton", new Response(jeton)); else await c.delete("jeton");
+  }
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({jeton});
+}
+
+async function serviceWorker() {
+  if (!("serviceWorker" in navigator)) throw new Error("Ce navigateur ne permet pas le studio à distance (navigation privée ?).");
+  await navigator.serviceWorker.register("sw.js?relais=" + encodeURIComponent(RELAIS));
+  if (navigator.serviceWorker.controller) return;
+  await new Promise(ok => navigator.serviceWorker.addEventListener("controllerchange", ok, {once: true}));
+}
+
+const auth = () => jeton ? {Authorization: "Session " + jeton} : {};
+
+async function start() {
+  let state;
+  try {
+    const r = await fetch(RELAIS + "/relais/etat", {headers: auth(), cache: "no-store"});
+    state = await r.json();
+  } catch {
+    show("wait", "Le site ne répond pas. Nouvel essai dans 10 secondes…");
+    return setTimeout(start, 10000);
+  }
+  if (!state.session) { if (jeton) await garderJeton(""); return show("login"); }
+  if (!state.enLigne) {
+    show("wait", "Le studio est hors ligne. Allume le PC et ouvre Studio IA : cette page se recharge seule.");
+    return setTimeout(start, 10000);
+  }
+  show("wait", "Chargement du studio…");
+  let html;
+  try {
+    await serviceWorker();
+    await garderJeton(jeton);
+    const r = await fetch(RELAIS + "/", {headers: auth(), cache: "no-store"});
+    if (!r.ok) throw new Error("Le studio n'a pas répondu.");
+    html = await r.text();
+  } catch (e) {
+    show("wait", (e && e.message ? e.message : "Le studio n'a pas répondu.") + " Nouvel essai dans 10 secondes…");
+    return setTimeout(start, 10000);
+  }
+  // L'interface vient du PC : ses adresses (/api, /file, /thumb...) visent le relais. Les balises
+  // d'installation (adresses absolues, car <base> change le dossier de reference) suivent la page.
+  const head = '<base href="' + RELAIS + '/">' +
+    '<link rel="manifest" href="' + ICI + 'manifest.webmanifest">' +
+    '<link rel="apple-touch-icon" href="' + ICI + 'apple-touch-icon.png">' +
+    '<meta name="theme-color" content="#0f1012"><meta name="mobile-web-app-capable" content="yes">' +
+    '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Studio IA">' +
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">';
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + head) : head + html;
+  document.open();
+  document.write(html);
+  document.close();
+}
+
+$("login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const go = $("go"), err = $("err");
+  go.disabled = true;
+  err.textContent = "";
+  try {
+    const r = await fetch(RELAIS + "/api/login", {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({password: $("pw").value})});
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.jeton) { $("pw").value = ""; await garderJeton(j.jeton); show("wait", "Connexion au studio…"); await start(); }
+    else err.textContent = j.error || "Connexion impossible.";
+  } catch {
+    err.textContent = "Le site ne répond pas.";
+  }
+  go.disabled = false;
+});
+
+// Le service worker est pose tout de suite : Chrome Android ne propose l'installation qu'avec lui.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?relais=" + encodeURIComponent(RELAIS)).catch(() => {});
+start();
+</script>
+</body>
+</html>

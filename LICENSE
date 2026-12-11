@@ -1,0 +1,44 @@
+Copyright (c) 2026 Studio IA. Tous droits réservés.
+Copyright (c) 2026 Studio IA. All rights reserved.
+
+LICENCE PROPRIÉTAIRE — NON LIBRE
+
+Ce dépôt est public pour permettre le fonctionnement de la page web qu'il sert
+(GitHub Pages). Sa mise en ligne n'est PAS une licence libre : aucun droit n'est
+accordé sur son contenu, hors ce qui est dit ci-dessous.
+
+Sont INTERDITS, sans l'autorisation écrite et préalable du titulaire :
+  - copier, reproduire ou redistribuer tout ou partie du contenu, sous quelque
+    forme que ce soit, modifiée ou non ;
+  - modifier, adapter, traduire ou créer une œuvre dérivée à partir du contenu ;
+  - réutiliser le code, la conception, les textes, les icônes ou le nom
+    « Studio IA » dans un autre projet, produit ou service, commercial ou non ;
+  - héberger une copie de la page ou la proposer à des tiers ;
+  - extraire le contenu pour l'entraînement ou l'alimentation d'un modèle
+    d'intelligence artificielle.
+
+Sont AUTORISÉS :
+  - consulter la page à l'adresse où elle est publiée, pour l'usage personnel
+    de son titulaire et des personnes qu'il autorise ;
+  - consulter le code à des fins de lecture seule ;
+  - les actes que la loi autorise malgré une interdiction contractuelle, et les
+    droits que les conditions d'utilisation de GitHub accordent à tout
+    utilisateur (afficher et « forker » un dépôt public sur GitHub).
+
+LE CONTENU EST FOURNI « EN L'ÉTAT », SANS AUCUNE GARANTIE, EXPRESSE OU IMPLICITE.
+Le titulaire n'est responsable d'aucun dommage lié à son usage.
+
+Toute demande d'autorisation se fait auprès du titulaire du dépôt.
+
+---
+
+PROPRIETARY LICENSE — NOT OPEN SOURCE
+
+This repository is public only so that the web page it serves (GitHub Pages)
+can work. Publication does not grant any license. Without prior written
+permission from the owner, you may not copy, modify, redistribute, host, reuse
+or create derivative works from any part of it, nor use it to train or feed an
+AI model. Viewing the code and using the published page personally are allowed,
+as are the rights GitHub's Terms of Service give every user (viewing and
+forking a public repository on GitHub). Provided "as is", without warranty of
+any kind.
